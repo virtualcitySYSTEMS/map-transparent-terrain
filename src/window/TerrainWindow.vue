@@ -5,9 +5,7 @@
     @add-clicked="addToCategory"
     @new-clicked="createNew"
   >
-    <GlobalTerrainComponent v-if="terrainType === types.Global" />
-    <RectangleTerrainComponent v-if="terrainType === types.Rectangle" />
-    <BoxTerrainComponent v-if="terrainType === types.Box" />
+    <component :is="component" v-if="component" />
   </VcsWorkspaceWrapper>
 </template>
 
@@ -50,33 +48,52 @@
         collectionComponent.collection.getByKey(props.itemName)?.mode,
       );
 
-      const currentMode = manager.currentMode.value!;
-      const terrainType = currentMode.type;
-      const isPersistent = computed(() => currentMode.isPersistent.value);
+      const { currentMode } = manager;
+      const terrainType = computed(() => currentMode.value?.type);
+      const isPersistent = computed(
+        () => currentMode.value?.isPersistent.value ?? false,
+      );
 
-      watch(currentMode.name, () => {
-        windowState.headerTitle = currentMode.name.value;
-      });
+      watch(
+        () => currentMode.value?.name.value,
+        () => {
+          if (currentMode.value) {
+            windowState.headerTitle = currentMode.value.name.value;
+          }
+        },
+      );
 
       return {
         terrainType,
         isPersistent,
+        types: computed(() => TransparentTerrainType),
+        component: computed(() => {
+          if (!terrainType.value) {
+            return undefined;
+          }
+          if (terrainType.value === TransparentTerrainType.Box) {
+            return BoxTerrainComponent;
+          } else if (terrainType.value === TransparentTerrainType.Rectangle) {
+            return RectangleTerrainComponent;
+          }
+          return GlobalTerrainComponent;
+        }),
         createNew(): void {
-          manager.startNew(currentMode.type!);
+          if (terrainType.value) {
+            manager.startNew(terrainType.value);
+          }
         },
         addToCategory(): void {
-          addToCategoryCollection(category, currentMode);
+          if (!currentMode.value) {
+            return;
+          }
+          addToCategoryCollection(category, currentMode.value);
           collectionComponent.selection.value =
             collectionComponent.items.value.filter(
-              (i) => currentMode.name.value === i.name,
+              (i) => currentMode.value?.name.value === i.name,
             );
         },
       };
-    },
-    computed: {
-      types() {
-        return TransparentTerrainType;
-      },
     },
   });
 </script>

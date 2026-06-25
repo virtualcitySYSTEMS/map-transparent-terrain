@@ -25,8 +25,8 @@ export default function transparentTerrainPlugin(): VcsPlugin<
     async initialize(vcsUiApp: VcsUiApp): Promise<void> {
       const terrainManager = new TransparentTerrainManager(vcsUiApp);
       const {
-        categoryUiItem: collectionComponent,
         category,
+        collectionComponent,
         destroy: destroyCategory,
       } = await createCategory(vcsUiApp);
 
@@ -104,7 +104,7 @@ export default function transparentTerrainPlugin(): VcsPlugin<
               extent: {
                 remove: 'Remove extent',
               },
-              hint: 'click in map to set the position of the rectangle. Move mouse to inspect further.',
+              hint: 'Click in map to set the position of the rectangle. Move mouse to inspect further.',
             },
           },
         },

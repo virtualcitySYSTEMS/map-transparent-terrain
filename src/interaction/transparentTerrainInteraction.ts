@@ -5,12 +5,11 @@ import type { Coordinate } from 'ol/coordinate';
 class TransparentTerrainInteraction extends AbstractInteraction {
   private readonly _cb: (position: Coordinate) => void;
 
-  paused: boolean;
+  paused = false;
 
   constructor(cb: (position: Coordinate) => void) {
     super(EventType.CLICKMOVE);
     this._cb = cb;
-    this.paused = false;
     this.setActive();
   }
 

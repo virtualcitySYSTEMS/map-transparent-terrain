@@ -1,123 +1,92 @@
 <template>
-  <v-sheet class="hide-scrollbar">
-    <v-row no-gutters class="py-0 px-1">
-      <VcsCheckbox
-        v-model="moveCameraUnderTerrain"
-        :label="$t('transparentTerrain.settings.global.camera')"
-      />
-    </v-row>
-    <v-row no-gutters class="py-0 px-1">
-      <v-col>
-        <VcsLabel>
-          {{ $t('transparentTerrain.settings.global.opacity') }}
-        </VcsLabel>
-      </v-col>
-      <v-col class="d-flex justify-end">
-        <VcsLabel> {{ opacity }} % </VcsLabel>
-      </v-col>
-    </v-row>
-    <v-row no-gutters class="py-0 px-1">
-      <vcs-slider
+  <v-sheet>
+    <div class="px-1">
+      <v-row no-gutters>
+        <VcsCheckbox
+          v-model="moveCameraUnderTerrain"
+          label="transparentTerrain.settings.global.camera"
+        />
+      </v-row>
+      <VcsLabeledSlider
         v-model.number="opacity"
-        type="number"
-        step="1"
         :disabled="useOpacityByDistance"
+        label="transparentTerrain.settings.global.opacity"
+        step="1"
+        unit="%"
       />
-    </v-row>
+    </div>
+
     <VcsFormSection
-      :expandable="true"
       heading="transparentTerrain.settings.global.nearFar"
+      expandable
     >
-      <v-row no-gutters class="py-1 px-3">
-        <v-switch
-          v-model="useOpacityByDistance"
-          :label="$t('transparentTerrain.settings.global.distanceOpacity')"
-        />
-      </v-row>
-      <v-row no-gutters class="py-0 px-1">
-        <v-col>
-          <VcsLabel>
-            {{ $t('transparentTerrain.settings.global.near') }}
-          </VcsLabel>
-        </v-col>
-        <v-col class="d-flex justify-end">
-          <VcsTextField
-            v-model.number="opacityByDistance.near"
-            type="number"
-            :disabled="!useOpacityByDistance"
-            hide-spin-buttons
-            unit="m"
+      <div class="px-1">
+        <v-row no-gutters class="pt-1">
+          <VcsCheckbox
+            v-model="useOpacityByDistance"
+            label="transparentTerrain.settings.global.distanceOpacity"
           />
-        </v-col>
-      </v-row>
-      <v-row no-gutters class="py-0 px-1">
-        <v-col>
-          <VcsLabel>
-            {{ $t('transparentTerrain.settings.global.nearOpacity') }}
-          </VcsLabel>
-        </v-col>
-        <v-col class="d-flex justify-end">
-          <VcsLabel :disabled="!useOpacityByDistance">
-            {{ opacityByDistance.nearValue }} %
-          </VcsLabel>
-        </v-col>
-      </v-row>
-      <v-row no-gutters class="py-0 px-1">
-        <vcs-slider
+        </v-row>
+        <v-row no-gutters>
+          <v-col>
+            <VcsLabel>
+              {{ $t('transparentTerrain.settings.global.near') }}
+            </VcsLabel>
+          </v-col>
+          <v-col>
+            <VcsTextField
+              v-model.number="opacityByDistance.near"
+              :disabled="!useOpacityByDistance"
+              type="number"
+              unit="m"
+              hide-spin-buttons
+            />
+          </v-col>
+        </v-row>
+        <VcsLabeledSlider
           v-model.number="opacityByDistance.nearValue"
-          type="number"
-          step="1"
           :disabled="!useOpacityByDistance"
+          label="transparentTerrain.settings.global.nearOpacity"
+          step="1"
+          unit="%"
         />
-      </v-row>
-      <v-row no-gutters class="py-0 px-1">
-        <v-col>
-          <VcsLabel>
-            {{ $t('transparentTerrain.settings.global.far') }}
-          </VcsLabel>
-        </v-col>
-        <v-col class="d-flex justify-end">
-          <VcsTextField
-            v-model.number="opacityByDistance.far"
-            type="number"
-            :disabled="!useOpacityByDistance"
-            hide-spin-buttons
-            unit="m"
-          />
-        </v-col>
-      </v-row>
-      <v-row no-gutters class="py-0 px-1">
-        <v-col>
-          <VcsLabel>
-            {{ $t('transparentTerrain.settings.global.farOpacity') }}
-          </VcsLabel>
-        </v-col>
-        <v-col class="d-flex justify-end">
-          <VcsLabel :disabled="!useOpacityByDistance">
-            {{ opacityByDistance.farValue }} %
-          </VcsLabel>
-        </v-col>
-      </v-row>
-      <v-row no-gutters class="py-0 px-1">
-        <vcs-slider
+        <v-row no-gutters>
+          <v-col>
+            <VcsLabel>
+              {{ $t('transparentTerrain.settings.global.far') }}
+            </VcsLabel>
+          </v-col>
+          <v-col>
+            <VcsTextField
+              v-model.number="opacityByDistance.far"
+              :disabled="!useOpacityByDistance"
+              type="number"
+              unit="m"
+              hide-spin-buttons
+            />
+          </v-col>
+        </v-row>
+        <VcsLabeledSlider
           v-model.number="opacityByDistance.farValue"
-          type="number"
-          step="1"
           :disabled="!useOpacityByDistance"
+          label="transparentTerrain.settings.global.farOpacity"
+          step="1"
+          unit="%"
         />
-      </v-row>
+      </div>
     </VcsFormSection>
   </v-sheet>
 </template>
+
 <script lang="ts">
   import {
     VcsCheckbox,
     VcsFormSection,
     VcsLabel,
-    VcsSlider,
+    VcsLabeledSlider,
     VcsTextField,
   } from '@vcmap/ui';
-  import { VRow, VCol, VSheet, VSwitch } from 'vuetify/components';
+  import { VRow, VCol, VSheet } from 'vuetify/components';
   import { computed, defineComponent, inject } from 'vue';
   import type TransparentTerrainManager from '../transparentTerrainManager.js';
   import type GlobalTerrainMode from '../mode/globalTerrainMode.js';
@@ -125,14 +94,13 @@
   export default defineComponent({
     name: 'GlobalTerrainComponent',
     components: {
-      VcsFormSection,
-      VSwitch,
-      VcsSlider,
-      VcsCheckbox,
-      VcsLabel,
-      VRow,
       VCol,
+      VRow,
       VSheet,
+      VcsCheckbox,
+      VcsFormSection,
+      VcsLabel,
+      VcsLabeledSlider,
       VcsTextField,
     },
     setup() {
@@ -160,6 +128,7 @@
     },
   });
 </script>
+
 <style lang="scss" scoped>
   :deep(.vcs-text-field input) {
     text-align: right;

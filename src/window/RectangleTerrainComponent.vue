@@ -1,9 +1,8 @@
 <template>
-  <v-sheet class="hide-scrollbar">
+  <v-sheet>
     <VcsHelp
-      v-if="createExtent.active"
+      v-if="createExtentAction.active"
       text="transparentTerrain.settings.rectangle.hint"
-      :show="true"
     />
     <VcsFormSection
       v-else
@@ -16,8 +15,8 @@
     <GlobalTerrainComponent />
   </v-sheet>
 </template>
+
 <script lang="ts">
-  import type { VcsAction } from '@vcmap/ui';
   import {
     VcsFormSection,
     VcsExtent,
@@ -38,6 +37,7 @@
   } from 'vue';
   import type { VectorStyleItem } from '@vcmap/core';
   import { Extent } from '@vcmap/core';
+  import { ClassificationType } from '@vcmap-cesium/engine';
   import GlobalTerrainComponent from './GlobalTerrainComponent.vue';
   import type TransparentTerrainManager from '../transparentTerrainManager.js';
   import type RectangleTerrainMode from '../mode/rectangleTerrainMode.js';
@@ -82,9 +82,7 @@
         destroy,
         layer,
       } = setupExtentComponentActions(manager.app, extent);
-
-      const createExtent = ref<VcsAction>(createExtentAction);
-
+      layer.vectorProperties.classificationType = ClassificationType.TERRAIN;
       (layer.style as VectorStyleItem).fillColor = [255, 255, 255, 0];
 
       if (extent.value.isValid()) {
@@ -98,7 +96,7 @@
 
       onMounted(() => {
         if (!isPersistent.value) {
-          callSafeAction(createExtent.value);
+          callSafeAction(createExtentAction);
         }
       });
 
@@ -115,7 +113,7 @@
         ],
         isPersistent,
         localExtent,
-        createExtent,
+        createExtentAction,
       };
     },
   });

@@ -1,18 +1,13 @@
 import { CesiumMap, Extent, wgs84Projection } from '@vcmap/core';
 import { Rectangle } from '@vcmap-cesium/engine';
 import type { Feature } from 'ol';
-import type { VcsUiApp } from '@vcmap/ui';
 import { TransparentTerrainType } from './terrainMode.js';
 import GlobalTerrainMode from './globalTerrainMode.js';
 
-class RectangleTerrainMode extends GlobalTerrainMode {
-  private _extent?: Array<number>;
+export default class RectangleTerrainMode extends GlobalTerrainMode {
+  private _extent?: Array<number> = undefined;
 
-  constructor(app: VcsUiApp) {
-    super(app);
-    this.type = TransparentTerrainType.Rectangle;
-    this._extent = undefined;
-  }
+  type = TransparentTerrainType.Rectangle;
 
   // eslint-disable-next-line class-methods-use-this
   get defaultExtent(): Array<number> {
@@ -97,8 +92,6 @@ class RectangleTerrainMode extends GlobalTerrainMode {
   deactivate(): void {
     if (this._active) {
       super.deactivate();
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
       if (this.app.maps.activeMap instanceof CesiumMap) {
         this.app.maps.activeMap.getScene()!.globe.translucency.rectangle =
           Rectangle.fromDegrees(...this.defaultExtent);
@@ -106,4 +99,3 @@ class RectangleTerrainMode extends GlobalTerrainMode {
     }
   }
 }
-export default RectangleTerrainMode;

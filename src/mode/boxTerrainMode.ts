@@ -22,8 +22,7 @@ import {
   Projection,
   wgs84Projection,
 } from '@vcmap/core';
-import type { Ref } from 'vue';
-import { ref } from 'vue';
+import { shallowRef } from 'vue';
 import type { Feature } from 'ol';
 import type { Coordinate } from 'ol/coordinate';
 import type { VcsUiApp } from '@vcmap/ui';
@@ -35,21 +34,22 @@ import TerrainMode, { TransparentTerrainType } from './terrainMode.js';
 let modelMatrix = new Matrix4();
 
 class BoxTerrainMode extends TerrainMode {
-  private _material?: ImageMaterialProperty;
+  type = TransparentTerrainType.Box;
+  private _material?: ImageMaterialProperty = undefined;
 
-  private _clippingObject?: ClippingObject;
+  private _clippingObject?: ClippingObject = undefined;
 
-  private _entities: Array<Entity>;
+  private _entities: Array<Entity> = [];
 
   layer?: DataSourceLayer;
 
-  position: Cartesian3;
+  position: Cartesian3 = new Cartesian3();
 
-  projectPosition: Ref<Cartesian3>;
+  projectPosition = shallowRef(new Cartesian3());
 
-  boxSize: Cartesian3;
+  boxSize: Cartesian3 = new Cartesian3(100, 100, 50);
 
-  showTexture: boolean;
+  showTexture = true;
 
   // eslint-disable-next-line class-methods-use-this
   private _removeInteraction: () => void = () => {};
@@ -58,14 +58,6 @@ class BoxTerrainMode extends TerrainMode {
 
   constructor(app: VcsUiApp) {
     super(app);
-    this.type = TransparentTerrainType.Box;
-    this._material = undefined;
-    this._clippingObject = undefined;
-    this._entities = [];
-    this.position = new Cartesian3();
-    this.projectPosition = ref(new Cartesian3());
-    this.boxSize = new Cartesian3(100, 100, 50);
-    this.showTexture = true;
     this._interaction = new TransparentTerrainInteraction(
       this.translatePosition.bind(this),
     );
@@ -91,13 +83,12 @@ class BoxTerrainMode extends TerrainMode {
         this._clippingObject = new ClippingObject({ terrain: true });
       }
       if (this.position.equals(new Cartesian3())) {
-        const cartographic = (this.app.maps.activeMap as CesiumMap)
-          .getScene()!
-          .camera.positionCartographic.clone();
+        const scene = (this.app.maps.activeMap as CesiumMap).getScene()!;
+        const cartographic = scene.camera.positionCartographic.clone();
         cartographic.height = 0;
         this.position = Cartographic.toCartesian(
           cartographic,
-          (this.app.maps.activeMap as CesiumMap).getScene()!.globe.ellipsoid,
+          scene.globe.ellipsoid,
           this.position,
         );
       }
@@ -120,8 +111,6 @@ class BoxTerrainMode extends TerrainMode {
   initClippingPlanes(): void {
     const bottom = new Entity({
       id: 'transparentTerrainBox_bottom',
-      // eslint-disable-next-line
-      // @ts-ignore
       position: new CallbackProperty(() => {
         return this.position;
       }, false),
@@ -137,8 +126,6 @@ class BoxTerrainMode extends TerrainMode {
     });
     const wall1 = new Entity({
       id: 'transparentTerrainBox_wall1',
-      // eslint-disable-next-line
-      // @ts-ignore
       position: new CallbackProperty(() => {
         return this.position;
       }, false),
@@ -154,8 +141,6 @@ class BoxTerrainMode extends TerrainMode {
     });
     const wall2 = new Entity({
       id: 'transparentTerrainBox_wall2',
-      // eslint-disable-next-line
-      // @ts-ignore
       position: new CallbackProperty(() => {
         return this.position;
       }, false),
@@ -170,9 +155,6 @@ class BoxTerrainMode extends TerrainMode {
       },
     });
     const wall3 = new Entity({
-      id: 'transparentTerrainBox_wall3',
-      // eslint-disable-next-line
-      // @ts-ignore
       position: new CallbackProperty(() => {
         return this.position;
       }, false),
@@ -188,8 +170,6 @@ class BoxTerrainMode extends TerrainMode {
     });
     const wall4 = new Entity({
       id: 'transparentTerrainBox_wall4',
-      // eslint-disable-next-line
-      // @ts-ignore
       position: new CallbackProperty(() => {
         return this.position;
       }, false),
@@ -211,8 +191,7 @@ class BoxTerrainMode extends TerrainMode {
 
   updateClippingPlaner(): void {
     this._entities.forEach((entity) => {
-      // eslint-disable-next-line
-      // @ts-ignore
+      // @ts-expect-error missing types for plane material
       entity.plane.material.color = this.showTexture
         ? Color.WHITE
         : Color.BLACK;

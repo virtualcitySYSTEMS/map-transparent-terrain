@@ -100,13 +100,13 @@ function itemMappingFunction(
   });
 }
 
-export async function createCategory(vcsApp: VcsUiApp): Promise<{
-  categoryUiItem: CollectionComponentClass<TransparentTerrainItem>;
+export async function createCategory(app: VcsUiApp): Promise<{
   category: Category<TransparentTerrainItem>;
+  collectionComponent: CollectionComponentClass<TransparentTerrainItem>;
   destroy: () => void;
 }> {
-  const result =
-    await vcsApp.categoryManager.requestCategory<TransparentTerrainItem>(
+  const { category, collectionComponent } =
+    await app.categoryManager.requestCategory<TransparentTerrainItem>(
       {
         type: Category.className,
         name: 'Transparent Terrain Category',
@@ -122,33 +122,28 @@ export async function createCategory(vcsApp: VcsUiApp): Promise<{
       },
     );
 
-  const categoryUiItem = result.collectionComponent;
-  const { category } = result;
-
-  vcsApp.categoryManager.addMappingFunction<TransparentTerrainItem>(
-    () => {
-      return true;
-    },
+  app.categoryManager.addMappingFunction<TransparentTerrainItem>(
+    () => true,
     (item, c, categoryListItem) => {
-      itemMappingFunction(item, c, categoryListItem, vcsApp);
+      itemMappingFunction(item, c, categoryListItem, app);
     },
     packageName,
     [category.name],
   );
 
-  categoryUiItem.addItemMapping({
+  collectionComponent.addItemMapping({
     mappingFunction: createSupportedMapMappingFunction(
       [CesiumMap.className],
-      vcsApp.maps,
+      app.maps,
     ),
     owner: packageName,
   });
 
   return {
-    categoryUiItem,
     category,
+    collectionComponent,
     destroy(): void {
-      vcsApp.categoryManager.removeOwner(packageName);
+      app.categoryManager.removeOwner(packageName);
     },
   };
 }

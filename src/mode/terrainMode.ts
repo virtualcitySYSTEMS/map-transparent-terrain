@@ -12,29 +12,23 @@ export enum TransparentTerrainType {
   Global = 'Global',
 }
 
-class TerrainMode {
+export default class TerrainMode {
   app: VcsUiApp;
 
-  type?: TransparentTerrainType;
+  type?: TransparentTerrainType = undefined;
 
-  protected _initialized: boolean;
+  protected _initialized = false;
 
-  protected _active: boolean;
+  protected _active = false;
 
-  readonly projection: Projection;
+  readonly projection: Projection = getDefaultProjection();
 
-  name: ShallowRef<string | undefined>;
+  name: ShallowRef<string | undefined> = shallowRef(undefined);
 
-  isPersistent: ShallowRef<boolean | undefined>;
+  isPersistent: ShallowRef<boolean | undefined> = shallowRef(undefined);
 
   constructor(app: VcsUiApp) {
     this.app = app;
-    this.type = undefined;
-    this._initialized = false;
-    this._active = false;
-    this.name = shallowRef(undefined);
-    this.isPersistent = shallowRef(false);
-    this.projection = getDefaultProjection();
   }
 
   initialize(): void {
@@ -66,4 +60,3 @@ class TerrainMode {
     this._active = false;
   }
 }
-export default TerrainMode;

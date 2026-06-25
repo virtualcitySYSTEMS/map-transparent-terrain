@@ -30,10 +30,8 @@ export default function setupTerrainWindow(
   category: Category<TransparentTerrainItem>,
 ): { destroy: () => void; windowId: string; editor: WindowComponentOptions } {
   const windowId = `${collectionComponent.id}-editor`;
-
   const state: Partial<WindowState> = {
     headerTitle: 'transparentTerrain.header.title',
-    styles: { height: 'auto' },
     infoUrlCallback: app.getHelpUrlCallback(
       'tools/transparentTerrainTool.html',
     ),
@@ -51,9 +49,7 @@ export default function setupTerrainWindow(
     {
       editor: (item: TransparentTerrainItem) => ({
         ...editor,
-        props: {
-          itemName: item.name,
-        },
+        props: { itemName: item.name },
       }),
     },
   );

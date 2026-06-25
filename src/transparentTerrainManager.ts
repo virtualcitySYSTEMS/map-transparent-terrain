@@ -13,14 +13,12 @@ import BoxTerrainMode from './mode/boxTerrainMode.js';
 class TransparentTerrainManager {
   readonly app: VcsUiApp;
 
-  private _boxLayer?: DataSourceLayer;
+  private _boxLayer?: DataSourceLayer = undefined;
 
-  currentMode: ShallowRef<TerrainMode | undefined>;
+  currentMode: ShallowRef<TerrainMode | undefined> = shallowRef(undefined);
 
   constructor(app: VcsUiApp) {
     this.app = app;
-    this._boxLayer = undefined;
-    this.currentMode = shallowRef(undefined);
   }
 
   initializeBoxLayer(): void {

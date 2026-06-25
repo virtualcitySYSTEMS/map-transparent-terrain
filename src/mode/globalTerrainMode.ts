@@ -2,7 +2,6 @@ import { Color, NearFarScalar } from '@vcmap-cesium/engine';
 import type { ShallowRef, UnwrapRef } from 'vue';
 import { reactive, shallowRef, watch } from 'vue';
 import type { Feature } from 'ol';
-import type { VcsUiApp } from '@vcmap/ui';
 import { CesiumMap } from '@vcmap/core';
 import TerrainMode, { TransparentTerrainType } from './terrainMode.js';
 
@@ -20,14 +19,25 @@ export type OpacityByDistance = {
   farValue: number;
 };
 
-class GlobalTerrainMode extends TerrainMode {
-  readonly opacity: ShallowRef<number>;
+export default class GlobalTerrainMode extends TerrainMode {
+  type = TransparentTerrainType.Global;
+  readonly opacity: ShallowRef<number> = shallowRef(
+    GlobalTerrainMode.getDefaultOptions().opacity,
+  );
 
-  readonly useOpacityByDistance: ShallowRef<boolean>;
+  readonly useOpacityByDistance: ShallowRef<boolean> = shallowRef(
+    GlobalTerrainMode.getDefaultOptions().useOpacityByDistance,
+  );
 
-  opacityByDistance: UnwrapRef<OpacityByDistance>;
+  opacityByDistance: UnwrapRef<OpacityByDistance> = reactive(
+    GlobalTerrainMode.getDefaultOptions().opacityByDistance,
+  );
 
-  readonly collision: ShallowRef<boolean>;
+  readonly collision: ShallowRef<boolean> = shallowRef(
+    GlobalTerrainMode.getDefaultOptions().collision,
+  );
+
+  private _initialCollisionDetectionState = false;
 
   // eslint-disable-next-line class-methods-use-this
   private _opacityWatcher: () => void = () => {};
@@ -40,21 +50,6 @@ class GlobalTerrainMode extends TerrainMode {
 
   // eslint-disable-next-line class-methods-use-this
   private _collisionWatcher: () => void = () => {};
-
-  constructor(app: VcsUiApp) {
-    super(app);
-    this.type = TransparentTerrainType.Global;
-    this.opacity = shallowRef(GlobalTerrainMode.getDefaultOptions().opacity);
-    this.useOpacityByDistance = shallowRef(
-      GlobalTerrainMode.getDefaultOptions().useOpacityByDistance,
-    );
-    this.opacityByDistance = reactive(
-      GlobalTerrainMode.getDefaultOptions().opacityByDistance,
-    );
-    this.collision = shallowRef(
-      GlobalTerrainMode.getDefaultOptions().collision,
-    );
-  }
 
   static getDefaultOptions(): GlobalTerrainValues {
     return {
@@ -73,12 +68,11 @@ class GlobalTerrainMode extends TerrainMode {
   initialize(): void {
     if (!this._initialized) {
       super.initialize();
-      (
-        this.app.maps.activeMap as CesiumMap
-      ).getScene()!.globe.undergroundColor = Color.WHITE;
-      (
-        this.app.maps.activeMap as CesiumMap
-      ).getScene()!.screenSpaceCameraController.enableCollisionDetection =
+      const scene = (this.app.maps.activeMap as CesiumMap).getScene()!;
+      scene.globe.undergroundColor = Color.WHITE;
+      this._initialCollisionDetectionState =
+        scene.screenSpaceCameraController.enableCollisionDetection;
+      scene.screenSpaceCameraController.enableCollisionDetection =
         this.collision.value;
     }
   }
@@ -86,9 +80,8 @@ class GlobalTerrainMode extends TerrainMode {
   activate(): void {
     if (!this._active) {
       super.activate();
-      (
-        this.app.maps.activeMap as CesiumMap
-      ).getScene()!.globe.translucency.enabled = true;
+      const scene = (this.app.maps.activeMap as CesiumMap).getScene()!;
+      scene.globe.translucency.enabled = true;
       this._opacityWatcher = watch(
         this.opacity,
         this.applyOpacitySettings.bind(this),
@@ -102,9 +95,8 @@ class GlobalTerrainMode extends TerrainMode {
         this.applyOpacitySettings.bind(this),
       );
       this._collisionWatcher = watch(this.collision, () => {
-        (
-          this.app.maps.activeMap as CesiumMap
-        ).getScene()!.screenSpaceCameraController.enableCollisionDetection =
+        const watcherScene = (this.app.maps.activeMap as CesiumMap).getScene()!;
+        watcherScene.screenSpaceCameraController.enableCollisionDetection =
           this.collision.value;
       });
       this.applyOpacitySettings();
@@ -112,29 +104,19 @@ class GlobalTerrainMode extends TerrainMode {
   }
 
   applyOpacitySettings(): void {
+    const scene = (this.app.maps.activeMap as CesiumMap).getScene()!;
     if (this.useOpacityByDistance.value) {
-      (
-        this.app.maps.activeMap as CesiumMap
-      ).getScene()!.globe.translucency.frontFaceAlphaByDistance =
-        new NearFarScalar(
-          this.opacityByDistance.near,
-          this.opacityByDistance.nearValue / 100,
-          this.opacityByDistance.far,
-          this.opacityByDistance.farValue / 100,
-        );
-      (
-        this.app.maps.activeMap as CesiumMap
-      ).getScene()!.globe.translucency.frontFaceAlpha = 1.0;
+      scene.globe.translucency.frontFaceAlphaByDistance = new NearFarScalar(
+        this.opacityByDistance.near,
+        this.opacityByDistance.nearValue / 100,
+        this.opacityByDistance.far,
+        this.opacityByDistance.farValue / 100,
+      );
+      scene.globe.translucency.frontFaceAlpha = 1.0;
     } else {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      (
-        this.app.maps.activeMap as CesiumMap
-      ).getScene()!.globe.translucency.frontFaceAlphaByDistance = undefined;
-      (
-        this.app.maps.activeMap as CesiumMap
-      ).getScene()!.globe.translucency.frontFaceAlpha =
-        this.opacity.value / 100;
+      // @ts-expect-error types are wrong for these property, should accept undefined
+      scene.globe.translucency.frontFaceAlphaByDistance = undefined;
+      scene.globe.translucency.frontFaceAlpha = this.opacity.value / 100;
     }
   }
 
@@ -171,9 +153,11 @@ class GlobalTerrainMode extends TerrainMode {
       this._opacityByDistanceWatcher();
       this._collisionWatcher();
       if (this.app.maps.activeMap instanceof CesiumMap) {
-        this.app.maps.activeMap.getScene()!.globe.translucency.enabled = false;
+        const scene = this.app.maps.activeMap.getScene()!;
+        scene.globe.translucency.enabled = false;
+        scene.screenSpaceCameraController.enableCollisionDetection =
+          this._initialCollisionDetectionState;
       }
     }
   }
 }
-export default GlobalTerrainMode;

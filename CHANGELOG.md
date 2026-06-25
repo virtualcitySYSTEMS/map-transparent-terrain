@@ -1,13 +1,23 @@
+# v4.0.0
+
+- update @vcmap/core and @vcmap/ui to versions 6.3
+- fix a bug where CollisionDetection would not be reset on deactivation
+- fix a bug where rectangle feature would not be classified as Terrain
+
 # v3.0.0
 
-- Update @vcmap/core and @vcmap/ui to versions 6.2
+- update @vcmap/core and @vcmap/ui to versions 6.2
 
 # v2.0.1
 
-- Add `Delete selection` and `Zoom to` actions in MyWorkspace
+- add `Delete selection` and `Zoom to` actions in MyWorkspace
 
 # v2.0.0
 
-- Help in rectangle terrain mode only shown in create mode
-- Add units to ui components
-- Update core and ui to version 6.0
+- update @vcmap/core and @vcmap/ui to versions 6.0
+- add units to UI components
+- change help in rectangle terrain mode to only be shown in create mode
+
+# v1.0.0
+
+Transparent Terrain
