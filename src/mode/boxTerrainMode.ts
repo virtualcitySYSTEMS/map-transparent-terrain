@@ -360,6 +360,8 @@ class BoxTerrainMode extends TerrainMode {
     this.showTexture = parseBoolean(options.showTexture, this.showTexture);
     if (isNumberArray(options.position, 2, 3)) {
       this.position = fromTopCenterPosition(options.position, this.boxSize.z);
+      // e.g. zoom to of a category item uses the project position before the mode is activated
+      this.projectPosition.value = this.getProjectPosition();
       // a given position places the box directly, it does not follow the mouse
       this._interaction.pin();
     }

@@ -21,6 +21,27 @@ export type TransparentTerrainState = {
   o?: TerrainModeOptions | null;
 };
 
+/**
+ * Creates a new terrain mode of the given type. Does not require a manager, e.g. for category items, which outlive the manager.
+ * Box modes get the box layer of the manager, once they are started.
+ */
+export function createTerrainMode(
+  app: VcsUiApp,
+  type: TransparentTerrainType,
+): TerrainMode | undefined {
+  let terrainMode;
+
+  if (type === TransparentTerrainType.Box) {
+    terrainMode = new BoxTerrainMode(app);
+  } else if (type === TransparentTerrainType.Global) {
+    terrainMode = new GlobalTerrainMode(app);
+  } else if (type === TransparentTerrainType.Rectangle) {
+    terrainMode = new RectangleTerrainMode(app);
+  }
+
+  return terrainMode;
+}
+
 class TransparentTerrainManager {
   readonly app: VcsUiApp;
 
@@ -48,8 +69,15 @@ class TransparentTerrainManager {
       }
       this.currentMode.value = mode;
     }
-    if (this.currentMode.value) {
-      this.currentMode.value.activate();
+    const currentMode = this.currentMode.value;
+    if (currentMode) {
+      if (currentMode instanceof BoxTerrainMode && !currentMode.active) {
+        if (!this._boxLayer) {
+          this.initializeBoxLayer();
+        }
+        currentMode.layer = this._boxLayer;
+      }
+      currentMode.activate();
     }
   }
 
@@ -112,21 +140,7 @@ class TransparentTerrainManager {
   }
 
   create(type: TransparentTerrainType): TerrainMode | undefined {
-    let terrainMode;
-
-    if (type === TransparentTerrainType.Box) {
-      if (!this._boxLayer) {
-        this.initializeBoxLayer();
-      }
-      terrainMode = new BoxTerrainMode(this.app);
-      terrainMode.layer = this._boxLayer;
-    } else if (type === TransparentTerrainType.Global) {
-      terrainMode = new GlobalTerrainMode(this.app);
-    } else if (type === TransparentTerrainType.Rectangle) {
-      terrainMode = new RectangleTerrainMode(this.app);
-    }
-
-    return terrainMode;
+    return createTerrainMode(this.app, type);
   }
 
   createFromFeature(feature: Feature): TerrainMode | undefined {

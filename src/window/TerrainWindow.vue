@@ -92,7 +92,9 @@
           addToCategoryCollection(category, currentMode.value);
           collectionComponent.selection.value =
             collectionComponent.items.value.filter(
-              (i) => currentMode.value?.name.value === i.name,
+              (i) =>
+                collectionComponent.collection.getByKey(i.name)?.mode ===
+                currentMode.value,
             );
         },
       };

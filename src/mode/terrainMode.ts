@@ -13,7 +13,7 @@ export enum TransparentTerrainType {
 }
 
 /**
- * Plain, JSON serializable options of a terrain mode. Used for plugin state and callbacks.
+ * Plain, JSON serializable options of a terrain mode. Used for plugin state, callbacks and category items.
  */
 export type TerrainModeOptions = Record<string, unknown>;
 

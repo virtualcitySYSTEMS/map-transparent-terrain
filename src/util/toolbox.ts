@@ -1,8 +1,11 @@
-import type { ToolboxSelectItem, VcsUiApp } from '@vcmap/ui';
+import type {
+  ToolboxSelectAction,
+  ToolboxSelectItem,
+  VcsUiApp,
+} from '@vcmap/ui';
 import { ToolboxType } from '@vcmap/ui';
 import { reactive, watch } from 'vue';
 import { CesiumMap } from '@vcmap/core';
-import type { ToolboxSelectAction } from '@vcmap/ui/src/manager/toolbox/toolboxManager';
 import { name } from '../../package.json';
 import { TransparentTerrainType } from '../mode/terrainMode.js';
 import type TransparentTerrainManager from '../transparentTerrainManager.js';
@@ -39,6 +42,7 @@ export function addToolButtons(
   const action: ToolboxSelectAction = reactive({
     name: 'creation',
     currentIndex: 0,
+    disabled: !app.maps.activeMap || !(app.maps.activeMap instanceof CesiumMap),
     active: false,
     background: true,
     callback() {
@@ -62,10 +66,7 @@ export function addToolButtons(
   });
 
   const createId = app.toolboxManager.add(
-    {
-      type: ToolboxType.SELECT,
-      action,
-    },
+    { type: ToolboxType.SELECT, action },
     name,
   ).id;
 

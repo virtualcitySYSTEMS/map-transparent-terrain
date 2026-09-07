@@ -50,7 +50,7 @@ export default function transparentTerrainPlugin(): TransparentTerrainPlugin {
         category,
         collectionComponent,
         destroy: destroyCategory,
-      } = await createCategory(vcsUiApp);
+      } = await createCategory(vcsUiApp, this[moduleIdSymbol]);
       if (destroyed) {
         // the plugin was removed while awaiting the category
         destroyCategory();
