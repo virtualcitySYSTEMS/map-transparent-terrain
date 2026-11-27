@@ -1,3 +1,10 @@
+# v4.1.0
+
+- add plugin state, so the active transparent terrain mode can be restored from the URL
+- add `ActivateTransparentTerrainCallback` and `DeactivateTransparentTerrainCallback` to activate and deactivate transparent terrain via the VcsCallback system
+- add `activate(state?)` and `deactivate()` methods to the plugin. `activate` takes an optional state and defaults to the global mode. `getState()` returns the state of the active mode
+- exported transparent terrain features now use the same properties as the [mode options](README.md#mode-options). Files exported with previous versions can still be imported. Files exported with this version cannot be imported with v4.0.x.
+
 # v4.0.0
 
 - update @vcmap/core and @vcmap/ui to versions 6.3

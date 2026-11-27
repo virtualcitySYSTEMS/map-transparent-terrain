@@ -43,6 +43,7 @@
       const collectionComponent = inject<
         CollectionComponentClass<TransparentTerrainItem>
       >('collectionComponent')!;
+      const openWindow = inject<() => void>('openWindow')!;
 
       manager.start(
         collectionComponent.collection.getByKey(props.itemName)?.mode,
@@ -81,6 +82,7 @@
         createNew(): void {
           if (terrainType.value) {
             manager.startNew(terrainType.value);
+            openWindow();
           }
         },
         addToCategory(): void {

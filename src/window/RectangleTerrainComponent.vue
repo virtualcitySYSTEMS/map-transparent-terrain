@@ -35,12 +35,11 @@
     ref,
     watch,
   } from 'vue';
-  import type { VectorStyleItem } from '@vcmap/core';
-  import { Extent } from '@vcmap/core';
+  import { Extent, VectorStyleItem } from '@vcmap/core';
   import { ClassificationType } from '@vcmap-cesium/engine';
   import GlobalTerrainComponent from './GlobalTerrainComponent.vue';
   import type TransparentTerrainManager from '../transparentTerrainManager.js';
-  import type RectangleTerrainMode from '../mode/rectangleTerrainMode.js';
+  import RectangleTerrainMode from '../mode/rectangleTerrainMode.js';
 
   export default defineComponent({
     name: 'RectangleTerrainComponent',
@@ -54,7 +53,10 @@
     },
     setup() {
       const manager = inject<TransparentTerrainManager>('manager')!;
-      const currentMode = manager.currentMode.value! as RectangleTerrainMode;
+      const currentMode = manager.currentMode.value;
+      if (!(currentMode instanceof RectangleTerrainMode)) {
+        throw new Error('Expected current mode to be a RectangleTerrainMode');
+      }
       const { isPersistent } = currentMode;
       const localExtent = ref(currentMode.getExtent().toJSON());
 
@@ -83,7 +85,9 @@
         layer,
       } = setupExtentComponentActions(manager.app, extent);
       layer.vectorProperties.classificationType = ClassificationType.TERRAIN;
-      (layer.style as VectorStyleItem).fillColor = [255, 255, 255, 0];
+      if (layer.style instanceof VectorStyleItem) {
+        layer.style.fillColor = [255, 255, 255, 0];
+      }
 
       if (extent.value.isValid()) {
         layer.activate().catch((e: unknown) => {
@@ -95,7 +99,8 @@
       }
 
       onMounted(() => {
-        if (!isPersistent.value) {
+        // only start drawing, if no extent was provided (e.g. by state or callback)
+        if (!isPersistent.value && !currentMode.extentNotEqual()) {
           callSafeAction(createExtentAction);
         }
       });

@@ -89,7 +89,7 @@
   import { VRow, VCol, VSheet } from 'vuetify/components';
   import { computed, defineComponent, inject } from 'vue';
   import type TransparentTerrainManager from '../transparentTerrainManager.js';
-  import type GlobalTerrainMode from '../mode/globalTerrainMode.js';
+  import GlobalTerrainMode from '../mode/globalTerrainMode.js';
 
   export default defineComponent({
     name: 'GlobalTerrainComponent',
@@ -105,7 +105,10 @@
     },
     setup() {
       const manager = inject<TransparentTerrainManager>('manager')!;
-      const terrainMode = manager.currentMode.value! as GlobalTerrainMode;
+      const terrainMode = manager.currentMode.value;
+      if (!(terrainMode instanceof GlobalTerrainMode)) {
+        throw new Error('Expected current mode to be a GlobalTerrainMode');
+      }
 
       const { collision, opacity, opacityByDistance, useOpacityByDistance } =
         terrainMode;

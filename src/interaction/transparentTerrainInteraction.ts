@@ -20,17 +20,27 @@ class TransparentTerrainInteraction extends AbstractInteraction {
       }
     } else if (event.type & EventType.CLICK) {
       if (!this.paused) {
-        this.paused = true;
-        this.setActive(EventType.CLICK);
+        this.pin();
       } else if (
         event.feature &&
         (event.feature.getId()! as string).startsWith('transparentTerrainBox')
       ) {
-        this.paused = false;
-        this.setActive(EventType.CLICKMOVE);
+        this.unpin();
       }
     }
     return Promise.resolve(event);
+  }
+
+  /** Stops following the mouse, only listening for clicks to unpin again. */
+  pin(): void {
+    this.paused = true;
+    this.setActive(EventType.CLICK);
+  }
+
+  /** Follows the mouse again. */
+  unpin(): void {
+    this.paused = false;
+    this.setActive(EventType.CLICKMOVE);
   }
 }
 

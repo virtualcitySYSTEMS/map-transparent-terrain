@@ -28,7 +28,7 @@ export default function setupTerrainWindow(
   manager: TransparentTerrainManager,
   collectionComponent: CollectionComponentClass<TransparentTerrainItem>,
   category: Category<TransparentTerrainItem>,
-): { destroy: () => void; windowId: string; editor: WindowComponentOptions } {
+): { destroy: () => void; windowId: string; openWindow: () => void } {
   const windowId = `${collectionComponent.id}-editor`;
   const state: Partial<WindowState> = {
     headerTitle: 'transparentTerrain.header.title',
@@ -42,6 +42,27 @@ export default function setupTerrainWindow(
     provides: { manager, category, collectionComponent },
     state,
   };
+
+  /**
+   * Opens the editor window for the current mode. Deferred, so that the window is added after the
+   * mode watcher has closed the window of a previous mode.
+   */
+  function openWindow(): void {
+    setTimeout(() => {
+      app.windowManager.add(
+        {
+          ...editor,
+          id: windowId,
+          parentId: categoryManagerWindowId,
+          slot: WindowSlot.DYNAMIC_CHILD,
+        },
+        name,
+      );
+    }, 1);
+  }
+
+  // allows the window to reopen itself for a new mode
+  editor.provides!.openWindow = openWindow;
 
   const editorCollectionComponent = makeEditorCollectionComponentClass(
     app,
@@ -84,7 +105,7 @@ export default function setupTerrainWindow(
       state.headerTitle = currentMode.name.value
         ? currentMode.name.value
         : `transparentTerrain.create.title.${currentMode.type}`;
-      state.headerIcon = transparentTerrainTypeIcon[currentMode.type!];
+      state.headerIcon = transparentTerrainTypeIcon[currentMode.type];
     }
   }
 
@@ -92,22 +113,8 @@ export default function setupTerrainWindow(
     if (app.windowManager.has(windowId)) {
       app.windowManager.remove(windowId);
     }
-    const currentMode = manager.currentMode.value;
-    if (currentMode) {
+    if (manager.currentMode.value) {
       setHeader();
-      if (!currentMode.isPersistent.value) {
-        setTimeout(() => {
-          app.windowManager.add(
-            {
-              ...editor,
-              id: windowId,
-              parentId: categoryManagerWindowId,
-              slot: WindowSlot.DYNAMIC_CHILD,
-            },
-            name,
-          );
-        }, 1);
-      }
     } else {
       collectionComponent.selection.value = [];
     }
@@ -137,6 +144,6 @@ export default function setupTerrainWindow(
       app.windowManager.remove(windowId);
     },
     windowId,
-    editor,
+    openWindow,
   };
 }

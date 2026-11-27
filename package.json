@@ -1,6 +1,6 @@
 {
   "name": "@vcmap/transparent-terrain",
-  "version": "4.0.0",
+  "version": "4.1.0-rc.0",
   "description": "VCM Transparent Terrain Plugin",
   "type": "module",
   "main": "src/index.ts",
@@ -63,5 +63,9 @@
     "vitest": "^2.1.9",
     "vue-tsc": "^2.2.12"
   },
-  "mapVersion": "^6.3"
+  "mapVersion": "^6.3",
+  "dependencies": {
+    "@vcsuite/logger": "^1.0.1",
+    "@vcsuite/parsers": "^2.0.1"
+  }
 }

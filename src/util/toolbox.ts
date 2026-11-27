@@ -1,9 +1,5 @@
-import type {
-  ToolboxSelectItem,
-  VcsUiApp,
-  WindowComponentOptions,
-} from '@vcmap/ui';
-import { categoryManagerWindowId, ToolboxType, WindowSlot } from '@vcmap/ui';
+import type { ToolboxSelectItem, VcsUiApp } from '@vcmap/ui';
+import { ToolboxType } from '@vcmap/ui';
 import { reactive, watch } from 'vue';
 import { CesiumMap } from '@vcmap/core';
 import type { ToolboxSelectAction } from '@vcmap/ui/src/manager/toolbox/toolboxManager';
@@ -24,7 +20,7 @@ export function addToolButtons(
   app: VcsUiApp,
   manager: TransparentTerrainManager,
   windowId: string,
-  editor: WindowComponentOptions,
+  openWindow: () => void,
 ): () => void {
   const createCreateButton = (
     type: TransparentTerrainType,
@@ -34,39 +30,35 @@ export function addToolButtons(
     icon: transparentTerrainTypeIcon[type],
   });
 
+  const toolTypes = [
+    TransparentTerrainType.Box,
+    TransparentTerrainType.Rectangle,
+    TransparentTerrainType.Global,
+  ];
+
   const action: ToolboxSelectAction = reactive({
     name: 'creation',
     currentIndex: 0,
     active: false,
-    background: false,
+    background: true,
     callback() {
       if (this.active) {
         if (this.background) {
-          app.windowManager.add(
-            {
-              ...editor,
-              id: windowId,
-              parentId: categoryManagerWindowId,
-              slot: WindowSlot.DYNAMIC_CHILD,
-            },
-            name,
-          );
+          openWindow();
         } else {
           manager.stop();
         }
       } else {
         manager.startNew(this.tools[this.currentIndex].name);
+        openWindow();
       }
     },
     selected(newIndex) {
       this.currentIndex = newIndex;
       manager.startNew(this.tools[this.currentIndex].name);
+      openWindow();
     },
-    tools: [
-      createCreateButton(TransparentTerrainType.Box),
-      createCreateButton(TransparentTerrainType.Rectangle),
-      createCreateButton(TransparentTerrainType.Global),
-    ],
+    tools: toolTypes.map(createCreateButton),
   });
 
   const createId = app.toolboxManager.add(
@@ -82,7 +74,7 @@ export function addToolButtons(
     action.active = !!currentMode;
     if (action.active) {
       const toolName = currentMode!.type;
-      const index = action.tools.findIndex((t) => t.name === String(toolName));
+      const index = toolTypes.indexOf(toolName);
       if (index >= 0 && action.currentIndex !== index) {
         action.currentIndex = index;
       }

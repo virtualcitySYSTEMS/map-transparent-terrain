@@ -1,9 +1,12 @@
 import { Color, NearFarScalar } from '@vcmap-cesium/engine';
 import type { ShallowRef, UnwrapRef } from 'vue';
 import { reactive, shallowRef, watch } from 'vue';
-import type { Feature } from 'ol';
 import { CesiumMap } from '@vcmap/core';
-import TerrainMode, { TransparentTerrainType } from './terrainMode.js';
+import { parseBoolean, parseNumber, parseNumberRange } from '@vcsuite/parsers';
+import TerrainMode, {
+  omitDefaultValues,
+  TransparentTerrainType,
+} from './terrainMode.js';
 
 export type GlobalTerrainValues = {
   opacity: number;
@@ -18,6 +21,16 @@ export type OpacityByDistance = {
   far: number;
   farValue: number;
 };
+
+export type GlobalTerrainOptions = Partial<
+  Omit<GlobalTerrainValues, 'opacityByDistance'>
+> & {
+  opacityByDistance?: Partial<OpacityByDistance>;
+};
+
+function parsePercent(value: unknown, defaultValue: number): number {
+  return parseNumberRange(value, defaultValue, 0, 100);
+}
 
 export default class GlobalTerrainMode extends TerrainMode {
   type = TransparentTerrainType.Global;
@@ -120,29 +133,34 @@ export default class GlobalTerrainMode extends TerrainMode {
     }
   }
 
-  serialize(): Feature {
-    const feature = super.serialize();
-    feature.set('opacity', this.opacity.value);
-    feature.set('useOpacityByDistance', this.useOpacityByDistance.value);
-    feature.set('opacityByDistance', this.opacityByDistance);
-    feature.set('collision', this.collision.value);
-    return feature;
+  toOptions(): GlobalTerrainOptions {
+    const options: GlobalTerrainOptions = {
+      opacity: this.opacity.value,
+      useOpacityByDistance: this.useOpacityByDistance.value,
+      opacityByDistance: this.opacityByDistance,
+      collision: this.collision.value,
+    };
+    return omitDefaultValues(options, GlobalTerrainMode.getDefaultOptions());
   }
 
-  deserialize(feature: Feature): void {
-    super.deserialize(feature);
-    this.opacity.value =
-      feature.get('opacity') || GlobalTerrainMode.getDefaultOptions().opacity;
-    this.useOpacityByDistance.value =
-      feature.get('useOpacityByDistance') ||
-      GlobalTerrainMode.getDefaultOptions().useOpacityByDistance;
-    this.opacityByDistance = reactive(
-      feature.get('opacityByDistance') ||
-        GlobalTerrainMode.getDefaultOptions().opacityByDistance,
+  fromOptions(options: GlobalTerrainOptions): void {
+    this.opacity.value = parsePercent(options.opacity, this.opacity.value);
+    this.useOpacityByDistance.value = parseBoolean(
+      options.useOpacityByDistance,
+      this.useOpacityByDistance.value,
     );
-    this.collision.value =
-      feature.get('collision') ||
-      GlobalTerrainMode.getDefaultOptions().collision;
+    if (options.opacityByDistance) {
+      const { near, nearValue, far, farValue } = options.opacityByDistance;
+      const obd = this.opacityByDistance;
+      obd.near = parseNumber(near, obd.near);
+      obd.nearValue = parsePercent(nearValue, obd.nearValue);
+      obd.far = parseNumber(far, obd.far);
+      obd.farValue = parsePercent(farValue, obd.farValue);
+    }
+    this.collision.value = parseBoolean(
+      options.collision,
+      this.collision.value,
+    );
   }
 
   deactivate(): void {

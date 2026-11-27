@@ -1,8 +1,18 @@
 import { CesiumMap, Extent, wgs84Projection } from '@vcmap/core';
 import { Rectangle } from '@vcmap-cesium/engine';
 import type { Feature } from 'ol';
-import { TransparentTerrainType } from './terrainMode.js';
+import {
+  roundWgs84Extent,
+  TransparentTerrainType,
+  valueEquals,
+} from './terrainMode.js';
+import type { GlobalTerrainOptions } from './globalTerrainMode.js';
 import GlobalTerrainMode from './globalTerrainMode.js';
+
+export type RectangleTerrainOptions = GlobalTerrainOptions & {
+  /** WGS84 extent [minLon, minLat, maxLon, maxLat] */
+  extent?: [number, number, number, number];
+};
 
 export default class RectangleTerrainMode extends GlobalTerrainMode {
   private _extent?: Array<number> = undefined;
@@ -15,16 +25,14 @@ export default class RectangleTerrainMode extends GlobalTerrainMode {
   }
 
   extentNotEqual(): boolean {
-    if (!this._extent) {
-      return true;
-    } else {
-      return (
-        this._extent.length !== this.defaultExtent.length ||
-        !this._extent.every(
-          (value, index) => value === this.defaultExtent[index],
-        )
-      );
-    }
+    return !this._extent || !valueEquals(this._extent, this.defaultExtent);
+  }
+
+  /**
+   * Whether an actual extent is set, i.e. the extent is neither missing nor the default extent.
+   */
+  hasExtent(): boolean {
+    return !!this._extent && !valueEquals(this._extent, this.defaultExtent);
   }
 
   initialize(): void {
@@ -78,15 +86,37 @@ export default class RectangleTerrainMode extends GlobalTerrainMode {
     }
   }
 
-  serialize(): Feature {
-    const feature = super.serialize();
-    feature.set('_extent', this._extent);
-    return feature;
+  protected _getOptionsFromFeature(feature: Feature): RectangleTerrainOptions {
+    const options: RectangleTerrainOptions = super._getOptionsFromFeature(
+      feature,
+    );
+    // legacy: features exported before v4.1.0 store the extent as _extent
+    if (!options.extent && feature.get('_extent')) {
+      options.extent = feature.get('_extent');
+    }
+    return options;
   }
 
-  deserialize(feature: Feature): void {
-    super.deserialize(feature);
-    this._extent = feature.get('_extent');
+  toOptions(): RectangleTerrainOptions {
+    const options: RectangleTerrainOptions = super.toOptions();
+    if (this._extent && this.extentNotEqual()) {
+      options.extent = roundWgs84Extent(
+        this._extent as [number, number, number, number],
+      );
+    }
+    return options;
+  }
+
+  fromOptions(options: RectangleTerrainOptions): void {
+    super.fromOptions(options);
+    if (
+      Extent.validateOptions({
+        projection: wgs84Projection.toJSON(),
+        coordinates: options.extent,
+      })
+    ) {
+      this._extent = [...options.extent!];
+    }
   }
 
   deactivate(): void {

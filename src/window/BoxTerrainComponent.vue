@@ -51,7 +51,7 @@
   import { VRow, VCol, VSheet, VDivider } from 'vuetify/components';
   import { defineComponent, inject, reactive, shallowRef, watch } from 'vue';
   import type TransparentTerrainManager from '../transparentTerrainManager.js';
-  import type BoxTerrainMode from '../mode/boxTerrainMode.js';
+  import BoxTerrainMode from '../mode/boxTerrainMode.js';
 
   const geometryPrefixes: Record<string, string> = {
     x: 'transparentTerrain.settings.length',
@@ -73,7 +73,10 @@
     },
     setup() {
       const manager = inject<TransparentTerrainManager>('manager')!;
-      const currentMode = manager.currentMode.value! as BoxTerrainMode;
+      const currentMode = manager.currentMode.value;
+      if (!(currentMode instanceof BoxTerrainMode)) {
+        throw new Error('Expected current mode to be a BoxTerrainMode');
+      }
       const { projectPosition } = currentMode;
       const boxPosition = reactive(projectPosition.value.clone());
       const localBoxSize = reactive(currentMode.boxSize.clone());

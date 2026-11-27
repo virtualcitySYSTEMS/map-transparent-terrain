@@ -1,16 +1,35 @@
+import { CesiumMap, moduleIdSymbol } from '@vcmap/core';
 import type { VcsPlugin, VcsUiApp } from '@vcmap/ui';
+import { getLogger } from '@vcsuite/logger';
 import { name, version, mapVersion } from '../package.json';
 import { addToolButtons } from './util/toolbox.js';
+import type { TransparentTerrainState } from './transparentTerrainManager.js';
 import TransparentTerrainManager from './transparentTerrainManager.js';
 import setupTerrainWindow from './window/setup.js';
 import { createCategory } from './category/transparentTerrainCategory.js';
 import { TransparentTerrainType } from './mode/terrainMode.js';
+import ActivateTransparentTerrainCallback from './callbacks/activateTransparentTerrainCallback.js';
+import DeactivateTransparentTerrainCallback from './callbacks/deactivateTransparentTerrainCallback.js';
 
-export default function transparentTerrainPlugin(): VcsPlugin<
-  Record<never, never>,
-  Record<never, never>
-> {
+export type TransparentTerrainPlugin = VcsPlugin<
+  Record<string, never>,
+  TransparentTerrainState
+> & {
+  /** Activates transparent terrain from the given state. Defaults to the global mode. */
+  activate: (state?: TransparentTerrainState) => void;
+  /** Deactivates the currently active transparent terrain mode. */
+  deactivate: () => void;
+};
+
+const callbackClasses = [
+  ActivateTransparentTerrainCallback,
+  DeactivateTransparentTerrainCallback,
+];
+
+export default function transparentTerrainPlugin(): TransparentTerrainPlugin {
+  let pluginManager: TransparentTerrainManager | undefined;
   let destroy = (): void => {};
+  let destroyed = false;
 
   return {
     get name(): string {
@@ -22,18 +41,26 @@ export default function transparentTerrainPlugin(): VcsPlugin<
     get mapVersion(): string {
       return mapVersion;
     },
-    async initialize(vcsUiApp: VcsUiApp): Promise<void> {
+    async initialize(
+      vcsUiApp: VcsUiApp,
+      state?: TransparentTerrainState,
+    ): Promise<void> {
       const terrainManager = new TransparentTerrainManager(vcsUiApp);
       const {
         category,
         collectionComponent,
         destroy: destroyCategory,
       } = await createCategory(vcsUiApp);
+      if (destroyed) {
+        // the plugin was removed while awaiting the category
+        destroyCategory();
+        return;
+      }
 
       const {
         destroy: destroyTerrainWindow,
         windowId,
-        editor,
+        openWindow,
       } = setupTerrainWindow(
         vcsUiApp,
         terrainManager,
@@ -45,14 +72,64 @@ export default function transparentTerrainPlugin(): VcsPlugin<
         vcsUiApp,
         terrainManager,
         windowId,
-        editor,
+        openWindow,
       );
 
+      // only expose the plugin API and callbacks once the UI is set up
+      callbackClasses.forEach((callbackClass) => {
+        vcsUiApp.callbackClassRegistry.registerClass(
+          this[moduleIdSymbol],
+          callbackClass.className,
+          callbackClass,
+        );
+      });
+      pluginManager = terrainManager;
+
+      // apply the initial state (e.g. from the URL) once a 3D map is available.
+      // Modules may activate a 2D map first, before the 3D map is activated.
+      let removeMapActivatedListener = (): void => {};
+      if (state?.t) {
+        if (vcsUiApp.maps.activeMap instanceof CesiumMap) {
+          terrainManager.setState(state);
+        } else {
+          removeMapActivatedListener =
+            vcsUiApp.maps.mapActivated.addEventListener((map) => {
+              if (map instanceof CesiumMap) {
+                removeMapActivatedListener();
+                terrainManager.setState(state);
+              }
+            });
+        }
+      }
+
       destroy = (): void => {
+        // stop the active mode first, while the scene and interactions are still intact
+        pluginManager?.destroy();
+        pluginManager = undefined;
+        callbackClasses.forEach((callbackClass) => {
+          vcsUiApp.callbackClassRegistry.unregisterClass(
+            this[moduleIdSymbol],
+            callbackClass.className,
+          );
+        });
+        removeMapActivatedListener();
         destroyButtons();
         destroyCategory();
         destroyTerrainWindow();
       };
+    },
+    activate(state: TransparentTerrainState = {}): void {
+      if (!pluginManager) {
+        getLogger(name).error('Cannot activate plugin before initialization');
+        return;
+      }
+      pluginManager.setState(state);
+    },
+    deactivate(): void {
+      pluginManager?.stop();
+    },
+    getState(): TransparentTerrainState {
+      return pluginManager?.getState() ?? {};
     },
     i18n: {
       en: {
@@ -165,6 +242,7 @@ export default function transparentTerrainPlugin(): VcsPlugin<
       },
     },
     destroy(): void {
+      destroyed = true;
       destroy();
     },
   };

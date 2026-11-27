@@ -13,11 +13,12 @@ import {
   Plane,
   Entity,
 } from '@vcmap-cesium/engine';
+import { parseBoolean } from '@vcsuite/parsers';
 import type { CesiumMap, DataSourceLayer } from '@vcmap/core';
 import {
   cartesianToMercator,
+  cartographicToWgs84,
   ClippingObject,
-  EventType,
   mercatorProjection,
   Projection,
   wgs84Projection,
@@ -29,9 +30,54 @@ import type { VcsUiApp } from '@vcmap/ui';
 import { getPluginAssetUrl } from '@vcmap/ui';
 import { name } from '../../package.json';
 import TransparentTerrainInteraction from '../interaction/transparentTerrainInteraction.js';
-import TerrainMode, { TransparentTerrainType } from './terrainMode.js';
+import TerrainMode, {
+  isNumberArray,
+  omitDefaultValues,
+  roundWgs84Coordinate,
+  TransparentTerrainType,
+} from './terrainMode.js';
+
+export type BoxTerrainOptions = {
+  /** WGS84 position [lon, lat, height] of the top center of the box. Height defaults to 0. */
+  position?: [number, number] | [number, number, number];
+  /** Size of the box [length, width, depth] in meters */
+  boxSize?: [number, number, number];
+  showTexture?: boolean;
+};
 
 let modelMatrix = new Matrix4();
+
+/**
+ * Converts the ECEF center position of a box to the WGS84 position of its top center.
+ */
+function toTopCenterPosition(
+  center: Cartesian3,
+  depth: number,
+): [number, number, number] | undefined {
+  const cartographic = Cartographic.fromCartesian(center, Ellipsoid.WGS84);
+  if (!cartographic) {
+    return undefined;
+  }
+  const [lon, lat, height] = cartographicToWgs84(cartographic);
+  return [lon, lat, height + depth / 2];
+}
+
+/**
+ * Converts the WGS84 position of the top center of a box to the ECEF position of its center.
+ */
+function fromTopCenterPosition(
+  [lon, lat, height = 0]: number[],
+  depth: number,
+  result?: Cartesian3,
+): Cartesian3 {
+  return Cartesian3.fromDegrees(
+    lon,
+    lat,
+    height - depth / 2,
+    Ellipsoid.WGS84,
+    result,
+  );
+}
 
 class BoxTerrainMode extends TerrainMode {
   type = TransparentTerrainType.Box;
@@ -47,9 +93,18 @@ class BoxTerrainMode extends TerrainMode {
 
   projectPosition = shallowRef(new Cartesian3());
 
-  boxSize: Cartesian3 = new Cartesian3(100, 100, 50);
+  static getDefaultOptions(): Required<Omit<BoxTerrainOptions, 'position'>> {
+    return {
+      boxSize: [100, 100, 50],
+      showTexture: true,
+    };
+  }
 
-  showTexture = true;
+  boxSize: Cartesian3 = Cartesian3.fromArray(
+    BoxTerrainMode.getDefaultOptions().boxSize,
+  );
+
+  showTexture = BoxTerrainMode.getDefaultOptions().showTexture;
 
   // eslint-disable-next-line class-methods-use-this
   private _removeInteraction: () => void = () => {};
@@ -109,6 +164,9 @@ class BoxTerrainMode extends TerrainMode {
   }
 
   initClippingPlanes(): void {
+    /* eslint-disable @typescript-eslint/no-unsafe-class-instance-assignment --
+       Cesium typings declare Property and MaterialProperty as classes, but
+       CallbackProperty and ImageMaterialProperty only implement them structurally. */
     const bottom = new Entity({
       id: 'transparentTerrainBox_bottom',
       position: new CallbackProperty(() => {
@@ -155,6 +213,7 @@ class BoxTerrainMode extends TerrainMode {
       },
     });
     const wall3 = new Entity({
+      id: 'transparentTerrainBox_wall3',
       position: new CallbackProperty(() => {
         return this.position;
       }, false),
@@ -183,6 +242,7 @@ class BoxTerrainMode extends TerrainMode {
         material: this._material,
       },
     });
+    /* eslint-enable @typescript-eslint/no-unsafe-class-instance-assignment */
     this._entities = [bottom, wall1, wall2, wall3, wall4];
     this._entities.forEach((entity) => this.layer?.addEntity(entity));
     modelMatrix = bottom.computeModelMatrix(JulianDate.now());
@@ -244,12 +304,9 @@ class BoxTerrainMode extends TerrainMode {
   }
 
   updatePosition(position: Coordinate): void {
-    const [lon, lat, h] = position;
-    this.position = Cartesian3.fromDegrees(
-      lon,
-      lat,
-      h - this.boxSize.z / 2,
-      Ellipsoid.WGS84,
+    this.position = fromTopCenterPosition(
+      position,
+      this.boxSize.z,
       this.position,
     );
     Matrix4.setTranslation(modelMatrix, this.position, modelMatrix);
@@ -261,25 +318,51 @@ class BoxTerrainMode extends TerrainMode {
     this.projectPosition.value = this.getProjectPosition();
   }
 
-  serialize(): Feature {
-    const feature = super.serialize();
-    feature.set('position', [
-      this.position.x,
-      this.position.y,
-      this.position.z,
-    ]);
-    feature.set('boxSize', [this.boxSize.x, this.boxSize.y, this.boxSize.z]);
-    feature.set('showTexture', this.showTexture);
-    return feature;
+  protected _getOptionsFromFeature(feature: Feature): BoxTerrainOptions {
+    const options: BoxTerrainOptions = super._getOptionsFromFeature(feature);
+    // legacy: features exported before v4.1.0 store the position as ECEF cartesian of the box center.
+    // A WGS84 position would require a height of more than 1000 km to reach this magnitude.
+    if (
+      isNumberArray(options.position, 3) &&
+      Cartesian3.magnitude(Cartesian3.fromArray(options.position)) > 1e6
+    ) {
+      const depth = isNumberArray(options.boxSize, 3)
+        ? options.boxSize[2]
+        : BoxTerrainMode.getDefaultOptions().boxSize[2];
+      options.position = toTopCenterPosition(
+        Cartesian3.fromArray(options.position),
+        depth,
+      );
+    }
+    return options;
   }
 
-  deserialize(feature: Feature): void {
-    super.deserialize(feature);
-    this.position = Cartesian3.fromArray(feature.get('position'));
-    this.boxSize = Cartesian3.fromArray(feature.get('boxSize'));
-    this.showTexture = !!feature.get('showTexture');
-    this._interaction.paused = true;
-    this._interaction.setActive(EventType.CLICK);
+  toOptions(): BoxTerrainOptions {
+    const position = toTopCenterPosition(this.position, this.boxSize.z);
+    return omitDefaultValues<BoxTerrainOptions>(
+      {
+        position: position ? roundWgs84Coordinate(position) : undefined,
+        boxSize: [this.boxSize.x, this.boxSize.y, this.boxSize.z],
+        showTexture: this.showTexture,
+      },
+      BoxTerrainMode.getDefaultOptions(),
+    );
+  }
+
+  fromOptions(options: BoxTerrainOptions): void {
+    if (
+      isNumberArray(options.boxSize, 3) &&
+      options.boxSize[0] > 0 &&
+      options.boxSize[1] > 0
+    ) {
+      this.boxSize = Cartesian3.fromArray(options.boxSize);
+    }
+    this.showTexture = parseBoolean(options.showTexture, this.showTexture);
+    if (isNumberArray(options.position, 2, 3)) {
+      this.position = fromTopCenterPosition(options.position, this.boxSize.z);
+      // a given position places the box directly, it does not follow the mouse
+      this._interaction.pin();
+    }
   }
 
   deactivate(): void {
